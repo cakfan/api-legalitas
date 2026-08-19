@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-import { bpomRoute } from "./api/bpom";
-import { halalRoute } from "./api/halal";
+import { bpomRoute } from "./api/bpom.ts";
+import { halalRoute } from "./api/halal.ts";
+import { mulaiCronSync } from "./services/sync.ts";
 
 const app = new Hono();
 
@@ -23,6 +24,8 @@ app.get("/", (c) => {
 
 app.route("/api/bpom", bpomRoute);
 app.route("/api/halal", halalRoute);
+
+mulaiCronSync();
 
 export default {
   port: 3000,

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { parseNomorHalal } from "../services/normalizer-halal.ts";
-import { cariProdukHalal } from "../scraper/halal.ts";
+import { ambilProdukHalal } from "../services/cache-halal.ts";
 
 export const halalRoute = new Hono();
 
@@ -18,7 +18,7 @@ halalRoute.get("/:nomor", async (c) => {
     );
   }
 
-  const hasil = await cariProdukHalal(parsed.nomorBersih);
+  const hasil = await ambilProdukHalal(parsed.nomorBersih);
 
   if (hasil.status === "not_found") {
     return c.json(
@@ -37,6 +37,7 @@ halalRoute.get("/:nomor", async (c) => {
 
   return c.json({
     sumber: "https://bpjph.halal.go.id",
+    source: hasil.source,
     totalItems: hasil.totalItems,
     data: hasil.data,
   });

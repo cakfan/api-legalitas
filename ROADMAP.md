@@ -53,10 +53,10 @@
 - [x] Normalizer/parser format nomor sertifikat halal BPJPH
 - [x] Error handling untuk nomor tidak ditemukan / situs sumber down
 
-## Fase 3 — Cache & Sync
-- [ ] Simpan hasil scraping ke SQLite (cache-first)
-- [ ] Cron job sinkronisasi berkala untuk data yang sudah pernah di-query
-- [ ] Kebijakan cache expiry (misal: refresh jika data lebih tua dari X hari)
+## Fase 3 — Cache & Sync ✅
+- [x] Simpan hasil scraping ke SQLite (cache-first)
+- [x] Cron job sinkronisasi berkala untuk data yang sudah pernah di-query
+- [x] Kebijakan cache expiry (misal: refresh jika data lebih tua dari X hari)
 
 ## Fase 4 — API Layer (MVP)
 - [ ] `GET /bpom/:nomor` — cari produk berdasarkan nomor BPOM
