@@ -58,12 +58,12 @@
 - [x] Cron job sinkronisasi berkala untuk data yang sudah pernah di-query
 - [x] Kebijakan cache expiry (misal: refresh jika data lebih tua dari X hari)
 
-## Fase 4 — API Layer (MVP)
-- [ ] `GET /bpom/:nomor` — cari produk berdasarkan nomor BPOM
-- [ ] `GET /halal/:nomor` — cari produk berdasarkan nomor sertifikat halal
-- [ ] Response selalu menyertakan disclaimer + link sumber resmi
-- [ ] Rate limiting dasar untuk API publik
-- [ ] Dokumentasi API (README + contoh request/response)
+## Fase 4 — API Layer (MVP) ✅
+- [x] `GET /bpom/:nomor` — cari produk berdasarkan nomor BPOM
+- [x] `GET /halal/:nomor` — cari produk berdasarkan nomor sertifikat halal
+- [x] Response selalu menyertakan disclaimer + link sumber resmi
+- [x] Rate limiting dasar untuk API publik
+- [x] Dokumentasi API (README + contoh request/response)
 
 ## Fase 5 — Testing & Release
 - [ ] Unit test untuk parser/normalizer
