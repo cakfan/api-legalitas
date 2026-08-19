@@ -2,12 +2,48 @@ import { Hono } from "hono";
 import { like, or, desc } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { produkBpom, produkHalal } from "../db/schema.ts";
+import { cariProdukHalalLive, type ProdukHalal } from "../scraper/halal.ts";
 
 const BATAS_DEFAULT = 20;
 const BATAS_MAKS = 50;
 
 function escapeLikeWildcard(input: string): string {
   return input.replace(/[%_\\]/g, "\\$&");
+}
+
+function simpanHasilLiveSearch(items: ProdukHalal[]): void {
+  const now = new Date();
+  for (const item of items) {
+    if (!item.nomorSertifikat) continue;
+    db.insert(produkHalal)
+      .values({
+        id: item.id,
+        namaProduk: item.namaProduk,
+        foto: item.foto,
+        namaPelakuUsaha: item.namaPelakuUsaha,
+        nib: item.nib,
+        jenisLayanan: item.jenisLayanan,
+        jenisProduk: item.jenisProduk,
+        nomorSertifikat: item.nomorSertifikat,
+        tanggalTerbitSertifikat: item.tanggalTerbitSertifikat,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: produkHalal.nomorSertifikat,
+        set: {
+          namaProduk: item.namaProduk,
+          foto: item.foto,
+          namaPelakuUsaha: item.namaPelakuUsaha,
+          nib: item.nib,
+          jenisLayanan: item.jenisLayanan,
+          jenisProduk: item.jenisProduk,
+          tanggalTerbitSertifikat: item.tanggalTerbitSertifikat,
+          updatedAt: now,
+        },
+      })
+      .run();
+  }
 }
 
 export const searchRoute = new Hono();
@@ -43,6 +79,7 @@ searchRoute.get("/bpom", async (c) => {
 
   return c.json({
     query,
+    source: "cache",
     total: hasil.length,
     limit,
     offset,
@@ -62,7 +99,7 @@ searchRoute.get("/halal", async (c) => {
   }
 
   const pola = `%${escapeLikeWildcard(query)}%`;
-  const hasil = db
+  const hasilCache = db
     .select({
       nomorSertifikat: produkHalal.nomorSertifikat,
       namaProduk: produkHalal.namaProduk,
@@ -77,11 +114,59 @@ searchRoute.get("/halal", async (c) => {
     .offset(offset)
     .all();
 
+  if (hasilCache.length > 0) {
+    return c.json({
+      query,
+      source: "cache",
+      total: hasilCache.length,
+      limit,
+      offset,
+      data: hasilCache,
+    });
+  }
+
+  const liveResult = await cariProdukHalalLive(query);
+
+  if (liveResult.status === "error") {
+    return c.json({
+      query,
+      source: "live",
+      total: 0,
+      limit,
+      offset,
+      data: [],
+      warning: `Live search gagal: ${liveResult.message}`,
+    });
+  }
+
+  if (liveResult.status === "not_found" || liveResult.data.length === 0) {
+    return c.json({
+      query,
+      source: "live",
+      total: 0,
+      limit,
+      offset,
+      data: [],
+    });
+  }
+
+  const dipotong = liveResult.data.slice(offset, offset + limit);
+
+  simpanHasilLiveSearch(liveResult.data);
+
   return c.json({
     query,
-    total: hasil.length,
+    source: "live",
+    total: dipotong.length,
+    totalTersedia: liveResult.totalItems,
     limit,
     offset,
-    data: hasil,
+    data: dipotong.map((item) => ({
+      nomorSertifikat: item.nomorSertifikat,
+      namaProduk: item.namaProduk,
+      namaPelakuUsaha: item.namaPelakuUsaha,
+      jenisProduk: item.jenisProduk,
+      tanggalTerbitSertifikat: item.tanggalTerbitSertifikat,
+    })),
   });
 });

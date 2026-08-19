@@ -84,6 +84,24 @@ function ekstrakDataDariRsc(html: string): {
   }
 }
 
+function konversiItemKeProdukHalal(
+  items: DataRscItem[],
+  fallbackNomor: string
+): ProdukHalal[] {
+  return items.map((item) => ({
+    id: item.id,
+    namaProduk: item.nama_produk,
+    foto: item.foto ?? null,
+    namaPelakuUsaha: item.pelaku_usaha?.nama_pelaku_usaha ?? null,
+    nib: item.pelaku_usaha?.nib ?? null,
+    jenisLayanan: item.pengajuan?.jenis_layanan ?? null,
+    jenisProduk: item.pengajuan?.jenis_produk ?? null,
+    nomorSertifikat: item.sertifikat?.no_sertifikat ?? fallbackNomor,
+    tanggalTerbitSertifikat:
+      item.sertifikat?.tgl_terbit_sertifikat ?? null,
+  }));
+}
+
 export async function cariProdukHalal(
   nomorSertifikat: string
 ): Promise<HasilScrapeHalal> {
@@ -107,19 +125,39 @@ export async function cariProdukHalal(
       return { status: "not_found" };
     }
 
-    const data: ProdukHalal[] = hasil.items.map((item) => ({
-      id: item.id,
-      namaProduk: item.nama_produk,
-      foto: item.foto ?? null,
-      namaPelakuUsaha: item.pelaku_usaha?.nama_pelaku_usaha ?? null,
-      nib: item.pelaku_usaha?.nib ?? null,
-      jenisLayanan: item.pengajuan?.jenis_layanan ?? null,
-      jenisProduk: item.pengajuan?.jenis_produk ?? null,
-      nomorSertifikat: item.sertifikat?.no_sertifikat ?? nomorSertifikat,
-      tanggalTerbitSertifikat:
-        item.sertifikat?.tgl_terbit_sertifikat ?? null,
-    }));
+    const data = konversiItemKeProdukHalal(hasil.items, nomorSertifikat);
+    return { status: "found", data, totalItems: hasil.totalItems };
+  } catch (error) {
+    const pesan =
+      error instanceof Error ? error.message : "Kesalahan tidak diketahui";
+    return { status: "error", message: pesan };
+  }
+}
 
+export async function cariProdukHalalLive(
+  namaProduk: string
+): Promise<HasilScrapeHalal> {
+  try {
+    const url = `${HALAL_SEARCH_ENDPOINT}?produk=${encodeURIComponent(namaProduk)}`;
+    const respon = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (!respon.ok) {
+      throw new Error(`BPJPH mengembalikan status ${respon.status}`);
+    }
+
+    const html = await respon.text();
+    const hasil = ekstrakDataDariRsc(html);
+
+    if (!hasil || hasil.items.length === 0) {
+      return { status: "not_found" };
+    }
+
+    const data = konversiItemKeProdukHalal(hasil.items, "");
     return { status: "found", data, totalItems: hasil.totalItems };
   } catch (error) {
     const pesan =
