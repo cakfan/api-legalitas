@@ -1,5 +1,5 @@
 import { db } from "../db/index.ts";
-import { syncLog } from "../db/schema.ts";
+import { syncLog, webhooks, produkBpom } from "../db/schema.ts";
 import { ambilProdukBpom } from "./cache-bpom.ts";
 import { ambilProdukHalal } from "./cache-halal.ts";
 import { CACHE_MAX_AGE_HARI, RATE_LIMIT_DELAY_MS } from "../constants/index.ts";
@@ -31,6 +31,59 @@ function ambilNomorPerluSync(): { bpom: string[]; halal: string[] } {
   return { bpom: nomorUnikBpom, halal: nomorUnikHalal };
 }
 
+async function kirimWebhook(url: string, payload: object): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error(`[webhook] Gagal kirim ke ${url}:`, err);
+    return false;
+  }
+}
+
+async function cekKadaluarsaDanKirimWebhook(): Promise<void> {
+  const daftarWebhook = db
+    .select()
+    .from(webhooks)
+    .where(`event = 'expiry_warning' AND aktif = 1`)
+    .all();
+
+  if (daftarWebhook.length === 0) return;
+
+  const produkSegeraKadaluarsa = db
+    .select({
+      nomorRegistrasi: produkBpom.nomorRegistrasi,
+      namaProduk: produkBpom.namaProduk,
+      tanggalKadaluarsa: produkBpom.tanggalKadaluarsa,
+    })
+    .from(produkBpom)
+    .all()
+    .filter((row) => {
+      if (!row.tanggalKadaluarsa) return false;
+      const msKadaluarsa = new Date(row.tanggalKadaluarsa).getTime();
+      const msSekarang = Date.now();
+      const ms30Hari = 30 * 24 * 60 * 60 * 1000;
+      return msKadaluarsa > msSekarang && msKadaluarsa - msSekarang < ms30Hari;
+    });
+
+  if (produkSegeraKadaluarsa.length === 0) return;
+
+  for (const wh of daftarWebhook) {
+    const payload = {
+      event: "expiry_warning",
+      message: `${produkSegeraKadaluarsa.length} produk akan kadaluarsa dalam ${wh.hariSebelumKadaluarsa} hari`,
+      produk: produkSegeraKadaluarsa,
+      timestamp: new Date().toISOString(),
+    };
+    await kirimWebhook(wh.url, payload);
+  }
+}
+
 async function jalankanSync(): Promise<void> {
   console.log(`[sync] Mulai sinkronisasi berkala @ ${new Date().toISOString()}`);
 
@@ -46,6 +99,8 @@ async function jalankanSync(): Promise<void> {
     await ambilProdukHalal(nomor);
     await new Promise((r) => setTimeout(r, RATE_LIMIT_DELAY_MS));
   }
+
+  await cekKadaluarsaDanKirimWebhook();
 
   console.log(`[sync] Sinkronisasi selesai @ ${new Date().toISOString()}`);
 }

@@ -8,6 +8,13 @@
       "when": 1787159304350,
       "tag": "0000_flashy_franklin_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1787160469010,
+      "tag": "0001_perpetual_steve_rogers",
+      "breakpoints": true
     }
   ]
 }

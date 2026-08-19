@@ -51,3 +51,12 @@ export const syncLog = sqliteTable("sync_log", {
   errorMessage: text("error_message"),
   syncedAt: integer("synced_at", { mode: "timestamp" }).notNull(),
 });
+
+export const webhooks = sqliteTable("webhooks", {
+  id: integer("id").primaryKey(),
+  url: text("url").notNull(),
+  event: text("event").notNull(), // "expiry_warning"
+  hariSebelumKadaluarsa: integer("hari_sebelum_kadaluarsa").default(30),
+  aktif: integer("aktif", { mode: "boolean" }).default(true),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});

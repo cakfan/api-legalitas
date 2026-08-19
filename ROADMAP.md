@@ -73,5 +73,5 @@
 ## Fase 6 — v2 (Belum Diprioritaskan)
 - [x] Bulk lookup endpoint
 - [x] Search by nama produk (fuzzy search via local cache)
-- [ ] Webhook notifikasi mendekati kadaluarsa
+- [x] Webhook notifikasi mendekati kadaluarsa
 - [ ] Dashboard monitoring status sync
