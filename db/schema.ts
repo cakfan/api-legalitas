@@ -45,9 +45,9 @@ export const produkHalal = sqliteTable("produk_halal", {
 
 export const syncLog = sqliteTable("sync_log", {
   id: integer("id").primaryKey(),
-  sumber: text("sumber").notNull(), // "bpom" | "halal"
+  sumber: text("sumber").notNull(),
   nomorRegistrasi: text("nomor_registrasi").notNull(),
-  status: text("status").notNull(), // "success" | "not_found" | "error"
+  status: text("status").notNull(),
   errorMessage: text("error_message"),
   syncedAt: integer("synced_at", { mode: "timestamp" }).notNull(),
 });
@@ -55,8 +55,16 @@ export const syncLog = sqliteTable("sync_log", {
 export const webhooks = sqliteTable("webhooks", {
   id: integer("id").primaryKey(),
   url: text("url").notNull(),
-  event: text("event").notNull(), // "expiry_warning"
+  event: text("event").notNull(),
   hariSebelumKadaluarsa: integer("hari_sebelum_kadaluarsa").default(30),
   aktif: integer("aktif", { mode: "boolean" }).default(true),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const apiKeys = sqliteTable("api_keys", {
+  id: integer("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  nama: text("nama").notNull(),
+  scope: text("scope").notNull().default("*"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });

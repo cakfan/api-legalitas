@@ -15,6 +15,13 @@
       "when": 1787160469010,
       "tag": "0001_perpetual_steve_rogers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1787162873420,
+      "tag": "0002_woozy_grandmaster",
+      "breakpoints": true
     }
   ]
 }

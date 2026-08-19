@@ -1,7 +1,9 @@
+import { eq, sql, and, gt } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { syncLog, webhooks, produkBpom } from "../db/schema.ts";
 import { ambilProdukBpom } from "./cache-bpom.ts";
 import { ambilProdukHalal } from "./cache-halal.ts";
+import { bersihkanSyncLogLama } from "./cache-bpom.ts";
 import { CACHE_MAX_AGE_HARI, RATE_LIMIT_DELAY_MS } from "../constants/index.ts";
 
 const INTERVAL_MS = 60 * 60 * 1000;
@@ -12,17 +14,13 @@ function ambilNomorPerluSync(): { bpom: string[]; halal: string[] } {
   const barisBpom = db
     .select({ nomor: syncLog.nomorRegistrasi })
     .from(syncLog)
-    .where(
-      `sumber = 'bpom' AND synced_at > ? AND status = 'success'`
-    )
+    .where(and(eq(syncLog.sumber, "bpom"), gt(syncLog.syncedAt, batasWaktu), eq(syncLog.status, "success")))
     .all();
 
   const barisHalal = db
     .select({ nomor: syncLog.nomorRegistrasi })
     .from(syncLog)
-    .where(
-      `sumber = 'halal' AND synced_at > ? AND status = 'success'`
-    )
+    .where(and(eq(syncLog.sumber, "halal"), gt(syncLog.syncedAt, batasWaktu), eq(syncLog.status, "success")))
     .all();
 
   const nomorUnikBpom = [...new Set(barisBpom.map((b) => b.nomor))];
@@ -50,33 +48,28 @@ async function cekKadaluarsaDanKirimWebhook(): Promise<void> {
   const daftarWebhook = db
     .select()
     .from(webhooks)
-    .where(`event = 'expiry_warning' AND aktif = 1`)
+    .where(and(eq(webhooks.event, "expiry_warning"), eq(webhooks.aktif, true)))
     .all();
 
   if (daftarWebhook.length === 0) return;
 
-  const produkSegeraKadaluarsa = db
-    .select({
-      nomorRegistrasi: produkBpom.nomorRegistrasi,
-      namaProduk: produkBpom.namaProduk,
-      tanggalKadaluarsa: produkBpom.tanggalKadaluarsa,
-    })
-    .from(produkBpom)
-    .all()
-    .filter((row) => {
-      if (!row.tanggalKadaluarsa) return false;
-      const msKadaluarsa = new Date(row.tanggalKadaluarsa).getTime();
-      const msSekarang = Date.now();
-      const ms30Hari = 30 * 24 * 60 * 60 * 1000;
-      return msKadaluarsa > msSekarang && msKadaluarsa - msSekarang < ms30Hari;
-    });
-
-  if (produkSegeraKadaluarsa.length === 0) return;
-
   for (const wh of daftarWebhook) {
+    const hari = wh.hariSebelumKadaluarsa ?? 30;
+    const produkSegeraKadaluarsa = db
+      .select({
+        nomorRegistrasi: produkBpom.nomorRegistrasi,
+        namaProduk: produkBpom.namaProduk,
+        tanggalKadaluarsa: produkBpom.tanggalKadaluarsa,
+      })
+      .from(produkBpom)
+      .where(sql`product_expired IS NOT NULL AND product_expired != '' AND date(product_expired) > date('now') AND date(product_expired) <= date('now', '+' || ${hari} || ' days')`)
+      .all();
+
+    if (produkSegeraKadaluarsa.length === 0) continue;
+
     const payload = {
       event: "expiry_warning",
-      message: `${produkSegeraKadaluarsa.length} produk akan kadaluarsa dalam ${wh.hariSebelumKadaluarsa} hari`,
+      message: `${produkSegeraKadaluarsa.length} produk akan kadaluarsa dalam ${hari} hari`,
       produk: produkSegeraKadaluarsa,
       timestamp: new Date().toISOString(),
     };
@@ -86,6 +79,8 @@ async function cekKadaluarsaDanKirimWebhook(): Promise<void> {
 
 async function jalankanSync(): Promise<void> {
   console.log(`[sync] Mulai sinkronisasi berkala @ ${new Date().toISOString()}`);
+
+  bersihkanSyncLogLama();
 
   const { bpom, halal } = ambilNomorPerluSync();
   console.log(`[sync] BPOM: ${bpom.length} nomor, Halal: ${halal.length} nomor`);

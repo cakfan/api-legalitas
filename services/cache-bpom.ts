@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql, lt, and } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { produkBpom, syncLog } from "../db/schema.ts";
 import { cariProdukBpom, type ProdukBpom } from "../scraper/bpom.ts";
-import { CACHE_MAX_AGE_HARI, RATE_LIMIT_DELAY_MS } from "../constants/index.ts";
+import { CACHE_MAX_AGE_HARI, RATE_LIMIT_DELAY_MS, SYNC_LOG_MAX_AGE_HARI } from "../constants/index.ts";
 
 type HasilCacheBpom =
   | { status: "found"; data: ProdukBpom; source: "cache" | "scraped" }
@@ -48,7 +48,6 @@ function simpanProduk(data: ProdukBpom): void {
   const now = new Date();
   db.insert(produkBpom)
     .values({
-      id: 0,
       productId: data.productId,
       kelasId: data.kelasId,
       kategori: data.kategori,
@@ -154,4 +153,13 @@ export async function ambilProdukBpom(
   simpanProduk(hasil.data);
   catatSync(nomorRegistrasi, "success");
   return { status: "found", data: hasil.data, source: "scraped" };
+}
+
+export function bersihkanSyncLogLama(): void {
+  const batasWaktu = new Date(Date.now() - SYNC_LOG_MAX_AGE_HARI * 24 * 60 * 60 * 1000);
+  const sqlDelete = sql`DELETE FROM sync_log WHERE synced_at < ${batasWaktu}`;
+  const hasil = db.run(sqlDelete);
+  if (hasil.changes > 0) {
+    console.log(`[sync] Bersihkan ${hasil.changes} sync_log lama`);
+  }
 }

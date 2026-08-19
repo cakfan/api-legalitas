@@ -5,10 +5,13 @@ const PERMINTAAN_PER_MENIT = 30;
 const petaIp = new Map<string, { hit: number; resetPada: number }>();
 
 export const rateLimitMiddleware: MiddlewareHandler = async (c, next) => {
-  const ip =
-    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-    c.req.header("x-real-ip") ??
-    "unknown";
+  const forwardedFor = c.req.header("x-forwarded-for");
+  const remoteAddr = c.env?.remoteAddress ?? "";
+  const isTrustedProxy = forwardedFor && remoteAddr;
+
+  const ip = isTrustedProxy
+    ? forwardedFor.split(",")[0].trim()
+    : remoteAddr || forwardedFor?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "unknown";
 
   const sekarang = Date.now();
   const entri = petaIp.get(ip);

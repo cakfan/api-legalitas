@@ -46,7 +46,12 @@ halalRoute.get("/:nomor", async (c) => {
 });
 
 halalRoute.post("/bulk", async (c) => {
-  const body = await c.req.json<{ nomor: string[] }>();
+  let body: { nomor?: string[] };
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Body harus JSON valid" }, 400);
+  }
 
   if (!body.nomor || !Array.isArray(body.nomor) || body.nomor.length === 0) {
     return c.json({ error: "Field 'nomor' harus berisi array nomor sertifikat halal" }, 400);
@@ -56,22 +61,22 @@ halalRoute.post("/bulk", async (c) => {
     return c.json({ error: `Maksimal ${BATAS_BULK} nomor per permintaan` }, 400);
   }
 
-  const hasil = await Promise.all(
-    body.nomor.map(async (nomor) => {
-      const parsed = parseNomorHalal(nomor);
-      if (!parsed.isValid) {
-        return { nomor, error: "Format tidak valid" };
-      }
-      const result = await ambilProdukHalal(parsed.nomorBersih);
-      if (result.status === "found") {
-        return { nomor: parsed.nomorBersih, source: result.source, totalItems: result.totalItems, data: result.data };
-      }
-      if (result.status === "not_found") {
-        return { nomor: parsed.nomorBersih, error: "Tidak ditemukan" };
-      }
-      return { nomor: parsed.nomorBersih, error: result.message };
-    })
-  );
+  const hasil: Array<Record<string, unknown>> = [];
+  for (const nomor of body.nomor) {
+    const parsed = parseNomorHalal(nomor);
+    if (!parsed.isValid) {
+      hasil.push({ nomor, error: "Format tidak valid" });
+      continue;
+    }
+    const result = await ambilProdukHalal(parsed.nomorBersih);
+    if (result.status === "found") {
+      hasil.push({ nomor: parsed.nomorBersih, source: result.source, totalItems: result.totalItems, data: result.data });
+    } else if (result.status === "not_found") {
+      hasil.push({ nomor: parsed.nomorBersih, error: "Tidak ditemukan" });
+    } else {
+      hasil.push({ nomor: parsed.nomorBersih, error: result.message });
+    }
+  }
 
   return c.json({
     sumber: "https://bpjph.halal.go.id",

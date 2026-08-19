@@ -9,11 +9,12 @@ import { dashboardRoute } from "./api/dashboard.ts";
 import { disklaimerMiddleware } from "./api/middleware-disclaimer.ts";
 import { rateLimitMiddleware } from "./api/middleware-rate-limit.ts";
 import { mulaiCronSync } from "./services/sync.ts";
+import { CORS_ORIGIN } from "./constants/index.ts";
 
 const app = new Hono();
 
 app.use("*", logger());
-app.use("*", cors());
+app.use("*", cors({ origin: CORS_ORIGIN }));
 app.use("/api/*", rateLimitMiddleware);
 app.use("/api/*", disklaimerMiddleware);
 
