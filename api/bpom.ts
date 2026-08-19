@@ -1,12 +1,42 @@
 import { Hono } from "hono";
+import { parseNomorBpom } from "../services/normalizer-bpom.ts";
+import { cariProdukBpom } from "../scraper/bpom.ts";
 
 export const bpomRoute = new Hono();
 
 bpomRoute.get("/:nomor", async (c) => {
-  const nomor = c.req.param("nomor");
+  const nomorInput = c.req.param("nomor");
+  const parsed = parseNomorBpom(nomorInput);
+
+  if (!parsed.isValid) {
+    return c.json(
+      {
+        error: "Format nomor BPOM tidak valid",
+        contoh: "MD182610001914, NA18260110032, ML202610001914",
+      },
+      400
+    );
+  }
+
+  const hasil = await cariProdukBpom(parsed.nomorBersih);
+
+  if (hasil.status === "not_found") {
+    return c.json(
+      {
+        error: "Produk tidak ditemukan",
+        nomor: parsed.nomorBersih,
+        sumber: "https://cekbpom.pom.go.id",
+      },
+      404
+    );
+  }
+
+  if (hasil.status === "error") {
+    return c.json({ error: "Gagal mengakses data BPOM", detail: hasil.message }, 502);
+  }
+
   return c.json({
-    source: "bpom",
-    nomor,
-    message: "scraper belum diimplementasi",
+    sumber: "https://cekbpom.pom.go.id",
+    data: hasil.data,
   });
 });

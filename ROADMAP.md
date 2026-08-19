@@ -46,12 +46,12 @@
 - [x] Setup AGENTS.md (konvensi: kebab-case, thin API routes, business logic terpisah, no magic numbers)
 - [x] Setup struktur folder: scraper/, api/, db/
 
-## Fase 2 — Scraper Layer
-- [ ] Scraper BPOM: input nomor registrasi → output data produk terstruktur
-- [ ] Scraper Halal BPJPH: input nomor sertifikat → output data sertifikat terstruktur
-- [ ] Normalizer/parser format nomor BPOM (MD/ML/NA)
-- [ ] Normalizer/parser format nomor sertifikat halal BPJPH
-- [ ] Error handling untuk nomor tidak ditemukan / situs sumber down
+## Fase 2 — Scraper Layer ✅
+- [x] Scraper BPOM: input nomor registrasi → output data produk terstruktur
+- [x] Scraper Halal BPJPH: input nomor sertifikat → output data sertifikat terstruktur
+- [x] Normalizer/parser format nomor BPOM (MD/ML/NA)
+- [x] Normalizer/parser format nomor sertifikat halal BPJPH
+- [x] Error handling untuk nomor tidak ditemukan / situs sumber down
 
 ## Fase 3 — Cache & Sync
 - [ ] Simpan hasil scraping ke SQLite (cache-first)
