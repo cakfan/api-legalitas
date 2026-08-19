@@ -71,7 +71,7 @@
 - [x] Publish ke GitHub dengan README lengkap (disclaimer, cara pakai, cara self-host)
 
 ## Fase 6 — v2 (Belum Diprioritaskan)
-- [ ] Search by nama produk (fuzzy search)
+- [x] Bulk lookup endpoint
+- [x] Search by nama produk (fuzzy search via local cache)
 - [ ] Webhook notifikasi mendekati kadaluarsa
-- [ ] Bulk lookup endpoint
 - [ ] Dashboard monitoring status sync

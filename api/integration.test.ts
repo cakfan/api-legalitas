@@ -70,3 +70,27 @@ describe("GET /api/halal/:nomor", () => {
     expect(body.disclaimer).toBeDefined();
   });
 });
+
+describe("POST /api/bpom/bulk", () => {
+  it("400 jika body kosong", async () => {
+    const res = await fetch(`${baseUrl()}/api/bpom/bulk`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nomor: [] }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("200 dengan multi nomor", async () => {
+    const res = await fetch(`${baseUrl()}/api/bpom/bulk`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nomor: ["NA18261001914", "INVALID"] }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.total).toBe(2);
+    expect(body.ditemukan).toBe(1);
+    expect(body.disclaimer).toBeDefined();
+  });
+});

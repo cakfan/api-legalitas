@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { parseNomorHalal } from "../services/normalizer-halal.ts";
 import { ambilProdukHalal } from "../services/cache-halal.ts";
 
+const BATAS_BULK = 20;
+
 export const halalRoute = new Hono();
 
 halalRoute.get("/:nomor", async (c) => {
@@ -40,5 +42,41 @@ halalRoute.get("/:nomor", async (c) => {
     source: hasil.source,
     totalItems: hasil.totalItems,
     data: hasil.data,
+  });
+});
+
+halalRoute.post("/bulk", async (c) => {
+  const body = await c.req.json<{ nomor: string[] }>();
+
+  if (!body.nomor || !Array.isArray(body.nomor) || body.nomor.length === 0) {
+    return c.json({ error: "Field 'nomor' harus berisi array nomor sertifikat halal" }, 400);
+  }
+
+  if (body.nomor.length > BATAS_BULK) {
+    return c.json({ error: `Maksimal ${BATAS_BULK} nomor per permintaan` }, 400);
+  }
+
+  const hasil = await Promise.all(
+    body.nomor.map(async (nomor) => {
+      const parsed = parseNomorHalal(nomor);
+      if (!parsed.isValid) {
+        return { nomor, error: "Format tidak valid" };
+      }
+      const result = await ambilProdukHalal(parsed.nomorBersih);
+      if (result.status === "found") {
+        return { nomor: parsed.nomorBersih, source: result.source, totalItems: result.totalItems, data: result.data };
+      }
+      if (result.status === "not_found") {
+        return { nomor: parsed.nomorBersih, error: "Tidak ditemukan" };
+      }
+      return { nomor: parsed.nomorBersih, error: result.message };
+    })
+  );
+
+  return c.json({
+    sumber: "https://bpjph.halal.go.id",
+    total: hasil.length,
+    ditemukan: hasil.filter((h) => "data" in h).length,
+    data: hasil,
   });
 });
