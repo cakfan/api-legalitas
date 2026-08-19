@@ -70,8 +70,8 @@
 - [x] Integration test untuk endpoint utama
 - [x] Publish ke GitHub dengan README lengkap (disclaimer, cara pakai, cara self-host)
 
-## Fase 6 — v2 (Belum Diprioritaskan)
+## Fase 6 — v2 (Selesai)
 - [x] Bulk lookup endpoint
 - [x] Search by nama produk (fuzzy search via local cache)
 - [x] Webhook notifikasi mendekati kadaluarsa
-- [ ] Dashboard monitoring status sync
+- [x] Dashboard monitoring status sync

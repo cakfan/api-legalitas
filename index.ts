@@ -5,6 +5,7 @@ import { bpomRoute } from "./api/bpom.ts";
 import { halalRoute } from "./api/halal.ts";
 import { searchRoute } from "./api/search.ts";
 import { webhookRoute } from "./api/webhook.ts";
+import { dashboardRoute } from "./api/dashboard.ts";
 import { disklaimerMiddleware } from "./api/middleware-disclaimer.ts";
 import { rateLimitMiddleware } from "./api/middleware-rate-limit.ts";
 import { mulaiCronSync } from "./services/sync.ts";
@@ -29,6 +30,7 @@ app.get("/", (c) => {
       search_bpom: "GET /api/search/bpom?q=...",
       search_halal: "GET /api/search/halal?q=...",
       webhooks: "GET/POST/DELETE /api/webhooks",
+      dashboard: "GET /api/dashboard",
     },
     disclaimer:
       "Data bersifat publik dari situs resmi pemerintah. Bukan sumber data otoritatif.",
@@ -39,6 +41,7 @@ app.route("/api/bpom", bpomRoute);
 app.route("/api/halal", halalRoute);
 app.route("/api/search", searchRoute);
 app.route("/api/webhooks", webhookRoute);
+app.route("/api/dashboard", dashboardRoute);
 
 mulaiCronSync();
 
