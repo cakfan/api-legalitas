@@ -8,7 +8,7 @@
     "start": "bun run index.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "test": "bun test --timeout 60000"
   },
   "devDependencies": {
     "@types/bun": "latest",

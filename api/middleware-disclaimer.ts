@@ -10,6 +10,8 @@ const DISKLAIMER = {
 export const disklaimerMiddleware: MiddlewareHandler = async (c, next) => {
   await next();
 
+  if (c.res.status >= 400) return;
+
   const body = await c.res.json();
   const sumber =
     "sumber" in body

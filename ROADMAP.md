@@ -65,10 +65,10 @@
 - [x] Rate limiting dasar untuk API publik
 - [x] Dokumentasi API (README + contoh request/response)
 
-## Fase 5 — Testing & Release
-- [ ] Unit test untuk parser/normalizer
-- [ ] Integration test untuk endpoint utama
-- [ ] Publish ke GitHub dengan README lengkap (disclaimer, cara pakai, cara self-host)
+## Fase 5 — Testing & Release ✅
+- [x] Unit test untuk parser/normalizer
+- [x] Integration test untuk endpoint utama
+- [x] Publish ke GitHub dengan README lengkap (disclaimer, cara pakai, cara self-host)
 
 ## Fase 6 — v2 (Belum Diprioritaskan)
 - [ ] Search by nama produk (fuzzy search)
