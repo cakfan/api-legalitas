@@ -1,0 +1,53 @@
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+
+export const produkBpom = sqliteTable("produk_bpom", {
+  id: integer("id").primaryKey(),
+  productId: text("product_id").notNull(),
+  kelasId: text("class_id").notNull(),
+  kategori: text("category"),
+  aplikasi: text("application"),
+  nomorRegistrasi: text("product_register").notNull().unique(),
+  namaProduk: text("product_name").notNull(),
+  merek: text("product_brands"),
+  kemasan: text("product_package"),
+  bentukSediaan: text("product_form"),
+  status: text("status").notNull(),
+  tanggalTerbit: text("product_date"),
+  tanggalKadaluarsa: text("product_expired"),
+  namaProdusen: text("manufacturer_name"),
+  alamatProdusen: text("manufacturer_address"),
+  kabupatenProdusen: text("manufacturer_district_detail"),
+  provinsiProdusen: text("manufacturer_province_detail"),
+  negaraProdusen: text("manufacturer_country_detail"),
+  namaPendaftar: text("registrar"),
+  alamatPendaftar: text("registrar_add"),
+  npwpPendaftar: text("registrar_npwp"),
+  urlMasyarakat: text("url_masyarakat"),
+  urlNakes: text("url_nakes"),
+  bahanAktif: text("ingredients"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+});
+
+export const produkHalal = sqliteTable("produk_halal", {
+  id: text("id").primaryKey(),
+  namaProduk: text("nama_produk").notNull(),
+  foto: text("foto"),
+  namaPelakuUsaha: text("nama_pelaku_usaha"),
+  nib: text("nib"),
+  jenisLayanan: text("jenis_layanan"),
+  jenisProduk: text("jenis_produk"),
+  nomorSertifikat: text("no_sertifikat").notNull().unique(),
+  tanggalTerbitSertifikat: text("tgl_terbit_sertifikat"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+});
+
+export const syncLog = sqliteTable("sync_log", {
+  id: integer("id").primaryKey(),
+  sumber: text("sumber").notNull(), // "bpom" | "halal"
+  nomorRegistrasi: text("nomor_registrasi").notNull(),
+  status: text("status").notNull(), // "success" | "not_found" | "error"
+  errorMessage: text("error_message"),
+  syncedAt: integer("synced_at", { mode: "timestamp" }).notNull(),
+});
