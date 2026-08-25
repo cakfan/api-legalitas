@@ -1,4 +1,10 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  unique,
+} from "drizzle-orm/sqlite-core";
 
 export const produkBpom = sqliteTable("produk_bpom", {
   id: integer("id").primaryKey(),
@@ -68,3 +74,32 @@ export const apiKeys = sqliteTable("api_keys", {
   scope: text("scope").notNull().default("*"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
+
+// Pemetaan GTIN (kanonik EAN-13/EAN-8) -> info produk hasil seed/kurasi.
+// Baris hanya dibuat bila minimal ada satu link legalitas terverifikasi,
+// sehingga endpoint barcode selalu 200 dengan data[] tidak kosong.
+export const barcodeProduk = sqliteTable("barcode_produk", {
+  gtin: text("gtin").primaryKey(),
+  namaProduk: text("nama_produk"),
+  merek: text("merek"),
+  sumberMapping: text("sumber_mapping").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+});
+
+// Link GTIN ke nomor legalitas. tipe dibatasi "halal" | "bpom"
+// (divalidasi di layer service, bukan di level DB).
+export const barcodeLegalitas = sqliteTable(
+  "barcode_legalitas",
+  {
+    id: integer("id").primaryKey(),
+    gtin: text("gtin").notNull(),
+    tipe: text("tipe").notNull(),
+    nomor: text("nomor").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (tabel) => ({
+    unikGtinTipeNomor: unique().on(tabel.gtin, tabel.tipe, tabel.nomor),
+    indeksGtin: index("idx_barcode_legalitas_gtin").on(tabel.gtin),
+  })
+);

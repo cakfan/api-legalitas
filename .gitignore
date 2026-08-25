@@ -42,3 +42,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 PRD.md
 ROADMAP.md
 AGENTS.md
+
+seed-barcode-progress.json
+laporan-kurasi-barcode*.csv

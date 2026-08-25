@@ -8,6 +8,7 @@
     "start": "bun run index.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "seed:barcode": "bun run scripts/seed-barcode-off.ts",
     "test": "bun test --timeout 60000"
   },
   "devDependencies": {

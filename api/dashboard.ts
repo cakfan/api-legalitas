@@ -1,6 +1,12 @@
 import { Hono } from "hono";
 import { db } from "../db/index.ts";
-import { produkBpom, produkHalal, syncLog, webhooks } from "../db/schema.ts";
+import {
+  barcodeProduk,
+  produkBpom,
+  produkHalal,
+  syncLog,
+  webhooks,
+} from "../db/schema.ts";
 import { eq, sql } from "drizzle-orm";
 import { API_KEY_DASHBOARD, API_KEY_HEADER } from "../constants/index.ts";
 
@@ -19,6 +25,7 @@ dashboardRoute.get("/", async (c) => {
   const [
     totalBpom,
     totalHalal,
+    totalBarcode,
     totalWebhooks,
     syncBerhasil,
     syncGagal,
@@ -26,6 +33,7 @@ dashboardRoute.get("/", async (c) => {
   ] = await Promise.all([
     db.select({ count: sql<number>`count(*)` }).from(produkBpom).get(),
     db.select({ count: sql<number>`count(*)` }).from(produkHalal).get(),
+    db.select({ count: sql<number>`count(*)` }).from(barcodeProduk).get(),
     db.select({ count: sql<number>`count(*)` }).from(webhooks).get(),
     db.select({ count: sql<number>`count(*)` }).from(syncLog).where(eq(syncLog.status, "success")).get(),
     db.select({ count: sql<number>`count(*)` }).from(syncLog).where(eq(syncLog.status, "error")).get(),
@@ -46,6 +54,7 @@ dashboardRoute.get("/", async (c) => {
     ringkasan: {
       produkBpom: totalBpom?.count ?? 0,
       produkHalal: totalHalal?.count ?? 0,
+      barcodeTerpetakan: totalBarcode?.count ?? 0,
       webhooksAktif: totalWebhooks?.count ?? 0,
     },
     sync: {

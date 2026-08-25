@@ -12,6 +12,7 @@ Self-hostable, cache-first, rate-limited. Cocok untuk aplikasi e-commerce, marke
 
 - **Cek BPOM** — Validasi nomor registrasi BPOM dengan data lengkap (nama produk, produsen, status, tanggal terbit & kadaluarsa)
 - **Cek Halal** — Cari sertifikat halal BPJPH berdasarkan nomor sertifikat
+- **Cek Barcode** — Pemetaan GTIN barcode produk (EAN-13/EAN-8/UPC-A) ke nomor halal & BPOM
 - **Bulk Lookup** — Cek hingga 20 nomor sekaligus dalam satu request
 - **Search** — Pencarian fuzzy berdasarkan nama produk, merek, atau produsen (lokal cache)
 - **Webhook** — Notifikasi otomatis saat produk mendekati masa kadaluarsa
@@ -50,6 +51,7 @@ Server berjalan di `http://localhost:3000`.
 | Variable | Default | Deskripsi |
 |----------|---------|-----------|
 | `CORS_ORIGIN` | `*` | Origin yang diizinkan untuk CORS |
+| `DB_PATH` | `legalitas.db` | Lokasi file SQLite (mis. volume ter-mount) |
 | `DASHBOARD_API_KEY` | *(kosong)* | API key untuk akses `/api/dashboard` |
 | `WEBHOOK_API_KEY` | *(kosong)* | API key untuk akses `/api/webhooks` |
 
@@ -139,6 +141,79 @@ curl http://localhost:3000/api/halal/ID33110079958710826
   ]
 }
 ```
+
+---
+
+### Cek Barcode
+
+```
+GET /api/barcode/:gtin
+```
+
+Pemetaan GTIN barcode produk ke nomor legalitas. Format diterima: EAN-13, EAN-8, dan UPC-A (otomatis dinormalisasi menjadi EAN-13). Checksum GS1 divalidasi di server.
+
+**Contoh:**
+
+```bash
+curl http://localhost:3000/api/barcode/8991002101234
+curl http://localhost:3000/api/barcode/036000291452   # UPC-A -> EAN-13
+```
+
+**Response 200:**
+
+```json
+{
+  "sumber": "https://api-legalitas.fly.dev/",
+  "source": "cache",
+  "gtin": "8991002101234",
+  "namaProduk": "Indomie Goreng Special",
+  "merek": ["Indomie"],
+  "data": [
+    { "tipe": "halal", "nomor": "ID00110000123456789" },
+    { "tipe": "bpom", "nomor": "MD123456001025" }
+  ],
+  "disclaimer": { "...": "..." }
+}
+```
+
+**Error:**
+
+| Status | Keterangan |
+|--------|-----------|
+| 400 | Format GTIN tidak valid (checksum/panjang salah) |
+| 404 | Barcode belum terdata di tabel mapping |
+| 429 | Rate limit terlampaui |
+
+> **Catatan:** Endpoint ini membaca tabel mapping lokal (`barcode_produk` + `barcode_legalitas`), bukan scraping on-demand. Data diisi via skrip seed (lihat bawah) atau kurasi manual.
+
+#### Mengisi data mapping barcode (bertahap)
+
+Seed dirancang **berjalan bertahap**: tiap eksekusi memproses sejumlah halaman lalu menyimpan progres ke `seed-barcode-progress.json` (di volume saat produksi), sehingga eksekusi berikutnya otomatis lanjut dari halaman berikutnya.
+
+```bash
+# Uji tanpa menulis DB / menggeser progres
+bun run seed:barcode --max-pages 1 --dry-run
+
+# Run bertahap lokal (default 5 halaman, resume otomatis)
+bun run seed:barcode
+```
+
+Di produksi (Fly), mesin auto-stop saat idle sehingga cron in-process tidak reliable — jalankan dari luar secara berkala:
+
+```bash
+fly machines exec <machine-id> --timeout 600 \
+  'sh -c "cd /data && bun run /app/scripts/seed-barcode-off.ts --max-pages 4"'
+```
+
+Catatan penting:
+
+- **Wajib `cd /data`** saat exec — tanpa itu skrip membuat DB baru di CWD lain dan tulisannya hilang saat deploy ulang.
+- OFF memasang proteksi bot (HTTP 503) bila fetch terlalu cepat/sering. Skrip mencoba ulang sekali dengan jeda, lalu berhenti bersih — cukup jalankan lagi beberapa jam/di hari lain, progres tersimpan.
+- Pre-warm cache dulu agar hit-rate naik: isi `produk_halal` lewat `GET /api/search/halal?q=<nama produk populer>` sebelum seeding.
+- Skrip hanya auto-link bila kandidat nomor legalitas di cache lokal **tunggal** dan skor kecocokan nama+merek ≥ ambang ketat. Sisanya masuk `laporan-kurasi-barcode-<tanggal>.csv` untuk direview manual.
+- Sampel link sukses dicetak di akhir output untuk audit presisi; jika ada link salah varian produk, hapus dengan `hapusMappingBarcode(<gtin>)`.
+
+**Atribusi:** data seed bersumber dari [Open Food Facts](https://world.openfoodfacts.org) berlisensi **ODbL** — penggunaan data mapping hasil seed wajib menyertakan atribusi tersebut.
 
 ---
 

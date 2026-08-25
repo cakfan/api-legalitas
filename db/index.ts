@@ -4,7 +4,9 @@ import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { join } from "node:path";
 import * as schema from "./schema.ts";
 
-const sqlite = new Database("legalitas.db");
+// DB_PATH memungkinkan lokasi file SQLite diganti (mis. volume Fly atau
+// database terpisah untuk pengujian) tanpa mengubah kode.
+const sqlite = new Database(process.env.DB_PATH ?? "legalitas.db");
 sqlite.exec("PRAGMA journal_mode=WAL");
 sqlite.exec("PRAGMA busy_timeout=5000");
 

@@ -4,6 +4,7 @@ import { logger } from "hono/logger";
 import { bpomRoute } from "./api/bpom.ts";
 import { halalRoute } from "./api/halal.ts";
 import { searchRoute } from "./api/search.ts";
+import { barcodeRoute } from "./api/barcode.ts";
 import { webhookRoute } from "./api/webhook.ts";
 import { dashboardRoute } from "./api/dashboard.ts";
 import { disklaimerMiddleware } from "./api/middleware-disclaimer.ts";
@@ -21,13 +22,14 @@ app.use("/api/*", disklaimerMiddleware);
 app.get("/", (c) => {
   return c.json({
     name: "api-legalitas",
-    version: "0.2.0",
+    version: "0.3.0",
     description: "API agregator legalitas produk Indonesia (BPOM & Halal)",
     endpoints: {
       bpom: "GET /api/bpom/:nomor",
       bpom_bulk: "POST /api/bpom/bulk",
       halal: "GET /api/halal/:nomor",
       halal_bulk: "POST /api/halal/bulk",
+      barcode: "GET /api/barcode/:gtin",
       search_bpom: "GET /api/search/bpom?q=...",
       search_halal: "GET /api/search/halal?q=...",
       webhooks: "GET/POST/DELETE /api/webhooks",
@@ -41,6 +43,7 @@ app.get("/", (c) => {
 app.route("/api/bpom", bpomRoute);
 app.route("/api/halal", halalRoute);
 app.route("/api/search", searchRoute);
+app.route("/api/barcode", barcodeRoute);
 app.route("/api/webhooks", webhookRoute);
 app.route("/api/dashboard", dashboardRoute);
 
